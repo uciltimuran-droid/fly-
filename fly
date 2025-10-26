@@ -1,0 +1,159 @@
+-- // MiwasoXCX - Fly System (Cyber Purple UI) - FS2 Arcade Speed
+-- // Put as LocalScript in StarterGui
+
+--// UI CREATION ------------------------------------------------------
+local StarterGui = game:GetService("StarterGui")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MiwasoXCX"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 180, 0, 80)
+MainFrame.Position = UDim2.new(0.05, 0, 0.2, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 0, 30)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Thickness = 2
+UIStroke.Color = Color3.fromRGB(180, 0, 255)
+UIStroke.Parent = MainFrame
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Text = "MiwasoXCX"
+Title.Size = UDim2.new(1, 0, 0, 25)
+Title.BackgroundTransparency = 1
+Title.TextColor3 = Color3.fromRGB(200, 130, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.Parent = MainFrame
+
+local MinButton = Instance.new("TextButton")
+MinButton.Text = "_"
+MinButton.Size = UDim2.new(0, 25, 0, 25)
+MinButton.Position = UDim2.new(1, -30, 0, 0)
+MinButton.BackgroundColor3 = Color3.fromRGB(40, 0, 60)
+MinButton.TextColor3 = Color3.fromRGB(255,255,255)
+MinButton.Font = Enum.Font.GothamBold
+MinButton.TextSize = 20
+MinButton.Parent = MainFrame
+
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Text = "FLY"
+ToggleButton.Size = UDim2.new(1, -20, 0, 40)
+ToggleButton.Position = UDim2.new(0, 10, 0, 30)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(60, 0, 90)
+ToggleButton.TextColor3 = Color3.fromRGB(255,255,255)
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 20
+ToggleButton.Parent = MainFrame
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 8)
+ToggleCorner.Parent = ToggleButton
+
+-- Mobile Buttons (appear only when flying)
+local UpButton = Instance.new("TextButton")
+UpButton.Text = "▲"
+UpButton.Size = UDim2.new(0, 60, 0, 60)
+UpButton.Position = UDim2.new(0.85, 0, 0.65, 0)
+UpButton.BackgroundColor3 = Color3.fromRGB(60, 0, 90)
+UpButton.TextColor3 = Color3.fromRGB(255,255,255)
+UpButton.Font = Enum.Font.GothamBold
+UpButton.TextSize = 35
+UpButton.Visible = false
+UpButton.Parent = ScreenGui
+
+local DownButton = UpButton:Clone()
+DownButton.Text = "▼"
+DownButton.Position = UDim2.new(0.85, 0, 0.80, 0)
+DownButton.Visible = false
+DownButton.Parent = ScreenGui
+
+--// MINIMIZE SYSTEM --------------------------------------------------
+local Minimized = false
+MinButton.MouseButton1Click:Connect(function()
+	Minimized = not Minimized
+	MainFrame.Size = Minimized and UDim2.new(0, 180, 0, 25) or UDim2.new(0, 180, 0, 80)
+	ToggleButton.Visible = not Minimized
+end)
+
+--// FLY SYSTEM -------------------------------------------------------
+local flying = false
+local speed = 70 -- Arcade Speed (FS2)
+local bodyGyro, bodyVel
+
+local function startFly()
+	local char = player.Character or player.CharacterAdded:Wait()
+	local hrp = char:WaitForChild("HumanoidRootPart")
+
+	bodyGyro = Instance.new("BodyGyro", hrp)
+	bodyGyro.P = 9e4
+	bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+
+	bodyVel = Instance.new("BodyVelocity", hrp)
+	bodyVel.Velocity = Vector3.new(0,0,0)
+	bodyVel.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+
+	flying = true
+	UpButton.Visible = true
+	DownButton.Visible = true
+end
+
+local function stopFly()
+	flying = false
+	if bodyGyro then bodyGyro:Destroy() end
+	if bodyVel then bodyVel:Destroy() end
+	UpButton.Visible = false
+	DownButton.Visible = false
+end
+
+ToggleButton.MouseButton1Click:Connect(function()
+	if flying then
+		stopFly()
+		ToggleButton.Text = "FLY"
+	else
+		startFly()
+		ToggleButton.Text = "UNFLY"
+	end
+end)
+
+-- Mobile Up/Down
+UpButton.MouseButton1Click:Connect(function()
+	if bodyVel then bodyVel.Velocity += Vector3.new(0, speed, 0) end
+end)
+
+DownButton.MouseButton1Click:Connect(function()
+	if bodyVel then bodyVel.Velocity += Vector3.new(0, -speed, 0) end
+end)
+
+-- Movement Control (PC)
+game:GetService("RunService").RenderStepped:Connect(function()
+	if flying then
+		local char = player.Character or player.CharacterAdded:Wait()
+		local hrp = char:WaitForChild("HumanoidRootPart")
+		bodyGyro.CFrame = workspace.CurrentCamera.CFrame
+		local move = Vector3.new()
+
+		if game.UserInputService:IsKeyDown(Enum.KeyCode.W) then move += workspace.CurrentCamera.CFrame.LookVector end
+		if game.UserInputService:IsKeyDown(Enum.KeyCode.S) then move -= workspace.CurrentCamera.CFrame.LookVector end
+		if game.UserInputService:IsKeyDown(Enum.KeyCode.A) then move -= workspace.CurrentCamera.CFrame.RightVector end
+		if game.UserInputService:IsKeyDown(Enum.KeyCode.D) then move += workspace.CurrentCamera.CFrame.RightVector end
+		if game.UserInputService:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.new(0,1,0) end
+		if game.UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then move -= Vector3.new(0,1,0) end
+
+		bodyVel.Velocity = move * speed
+	end
+end)
